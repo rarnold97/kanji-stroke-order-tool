@@ -1,0 +1,9 @@
+[project]
+name = "kanji-stroke-visualizer"
+version = "1.0.0"
+description = "Local launcher for the bundled Kanji Stroke Visualizer"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.uv]
+package = false
