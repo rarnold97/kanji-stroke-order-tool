@@ -17,6 +17,7 @@ export function mountUI(root, callbacks) {
       <h1>Kanji Stroke Visualizer</h1>
       <p>Enter a Japanese phrase and play each stroke in order.</p>
     </header>
+    <div class="translation-root"></div>
     <form class="phrase-form">
       <label for="phrase">Japanese phrase</label>
       <div class="input-row">
@@ -78,7 +79,7 @@ export function mountUI(root, callbacks) {
     if (button && !button.disabled) callbacks.onSelect(Number(button.dataset.characterIndex));
   };
 
-  root.querySelector("form").addEventListener("submit", handleSubmit);
+  root.querySelector(".phrase-form").addEventListener("submit", handleSubmit);
   characterList.addEventListener("click", handleCharacterClick);
   previousButton.addEventListener("click", callbacks.onPrevious);
   playButton.addEventListener("click", callbacks.onTogglePlay);
@@ -245,6 +246,7 @@ export function mountUI(root, callbacks) {
 
   return {
     render,
+    translationRoot: root.querySelector(".translation-root"),
     setPhrase(value) {
       phrase.value = value;
     },
@@ -256,7 +258,7 @@ export function mountUI(root, callbacks) {
     },
     destroy() {
       cancelActiveAnimation();
-      root.querySelector("form").removeEventListener("submit", handleSubmit);
+      root.querySelector(".phrase-form").removeEventListener("submit", handleSubmit);
       characterList.removeEventListener("click", handleCharacterClick);
       previousButton.removeEventListener("click", callbacks.onPrevious);
       playButton.removeEventListener("click", callbacks.onTogglePlay);

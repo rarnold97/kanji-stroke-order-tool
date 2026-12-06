@@ -33,3 +33,13 @@ describe("isSeparator", () => {
     (character) => expect(isSeparator(character)).toBe(true),
   );
 });
+
+it('translation mapping preserves text and distinct kanji occurrences', async () => {
+  const { prepareTranslation } = await import('./text.js');
+  const surface = '今かな今、𠮟葛\u{E0100}';
+  const result = prepareTranslation([{ surface, reading: null }]);
+  expect(result.kanji).toEqual(['今', '今', '𠮟', '葛']);
+  expect(result.tokens[0].parts.map((part) => part.text).join('')).toBe(surface);
+  expect(result.tokens[0].parts.filter((part) => part.occurrenceIndex !== null).map((part) => part.occurrenceIndex)).toEqual([0, 1, 2, 3]);
+  expect(prepareTranslation([{ surface: 'かな', reading: null }]).kanji).toEqual([]);
+});

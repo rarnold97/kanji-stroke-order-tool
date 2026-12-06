@@ -20,3 +20,24 @@ export function segmentPhrase(input) {
       filename: toCodePointFilename(glyph),
     }));
 }
+
+export function isKanji(glyph) {
+  return /[\p{Unified_Ideograph}\u3007]/u.test(glyph);
+}
+
+export function prepareTranslation(tokens) {
+  const kanji = [];
+  return {
+    kanji,
+    tokens: tokens.map(({ surface, reading }) => ({
+      surface,
+      reading,
+      parts: Array.from(surface, (text) => {
+        if (!isKanji(text)) return { text, occurrenceIndex: null };
+        const occurrenceIndex = kanji.length;
+        kanji.push(text);
+        return { text, occurrenceIndex };
+      }),
+    })),
+  };
+}

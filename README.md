@@ -1,42 +1,39 @@
 # Kanji Stroke Visualizer
 
-Enter a Japanese phrase, choose a character, and play or step through its strokes.
+Translate an English sentence locally into Japanese, explore word-level furigana, and play the stroke order of each kanji. You can also enter Japanese directly.
 
-## Quick start with uv
+## Quick start
 
-The downloadable workspace includes the production build, so only
-[uv](https://docs.astral.sh/uv/) is required to run it:
+Install [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/), start Ollama locally, and download the translation model once:
 
 ```bash
+ollama pull translategemma:4b
 uv run app.py
 ```
 
-The launcher selects an available local port, prints the URL, and opens it in
-your default browser. Use `uv run app.py --no-browser` to prevent automatic
-browser opening, or `uv run app.py --port 8000` to choose a port.
+`uv` installs the Python dependencies and the local UniDic Lite dictionary. The launcher serves the included production build, prints a local URL, and opens your browser. Use `uv run app.py --no-browser` to prevent automatic browser opening, or `uv run app.py --port 8000` to choose a port. Press Ctrl-C to stop the launcher.
 
-Press Ctrl-C to stop the server.
+The local model can produce overly formal Japanese, even for casual input. Prompt trials produced inconsistent tone and sometimes changed or omitted meaning; see the [translation tone evaluation](docs/superpowers/plans/2026-12-05-translation-tone-evaluation.md) for examples.
 
-## Development requirements
+Translation accepts up to 500 Unicode characters after trimming. Inference time varies with your machine. Furigana is word-level and readings can be ambiguous or incorrect, especially for names; unknown readings may be omitted. Translation runs through the local Ollama model with no paid or hosted fallback. Manual Japanese entry remains available if Ollama is unavailable.
 
-Node.js 20.19 or newer is required only for development.
+The model and dependencies must be installed beforehand for offline use. All 2,136 Jōyō kanji stroke files are bundled; other characters use the pinned KanjiVG `r20250816` jsDelivr source when online.
 
-## Start development mode
+## Development
+
+Node.js 20.19 or newer is required. Install locked dependencies with `npm ci`. Start these commands in separate terminals:
 
 ```bash
-npm install
+uv run app.py --no-browser --port 8765 --dev-origin http://127.0.0.1:5173
+```
+
+```bash
 npm run dev
 ```
 
-## Production and tests
+Vite serves at `http://127.0.0.1:5173` and proxies the local API to Python. Run `npm test` and `uv run python -m unittest discover -p '*_test.py' -v` for tests. Run `npm run build` to generate the production bundle and `npm run validate:kanji` to verify bundled stroke data. Standalone static hosting and `npm run preview` do not provide the translation API; use the Python launcher for production translation.
 
-Use `npm run build` and `npm run preview` for the production build. Run `npm test` for automated tests.
-
-## Stroke data
-
-All 2,136 Jōyō kanji are bundled for offline use. Other characters use the network and the pinned KanjiVG `r20250816` jsDelivr source when available.
-
-Refresh the vendored files with `npm run vendor:kanji`, then verify them with `npm run validate:kanji`.
+Refresh the vendored stroke files with `npm run vendor:kanji` when needed.
 
 ## Limitations
 

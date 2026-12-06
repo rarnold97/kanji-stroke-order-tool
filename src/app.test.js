@@ -251,3 +251,45 @@ describe("createAppController", () => {
     expect(onChange).toHaveBeenCalledTimes(callsAfterDispose);
   });
 });
+
+it('clear prevents late loads from repopulating the player', async () => {
+  let resolve;
+  const loader = { load: () => new Promise((done) => { resolve = done; }) };
+  const controller = createAppController({ loader, onChange: () => {} });
+  const loading = controller.submit('今');
+  controller.clear();
+  resolve({ data: { strokes: [] } });
+  await loading;
+  expect(controller.getState().entries).toEqual([]);
+  expect(controller.getState().playing).toBe(false);
+});
+
+it('clears active playback and ignores cancelled ticks and partially loaded entries', async () => {
+  const pending = new Map();
+  const scheduled = [];
+  const cancel = vi.fn();
+  const loader = { load: ({ glyph }) => new Promise((resolve) => pending.set(glyph, resolve)) };
+  const controller = createAppController({ loader, onChange: vi.fn(), schedule: (callback) => {
+    scheduled.push(callback); return callback;
+  }, cancel });
+  const initial = controller.submit('今');
+  pending.get('今')({ source: 'local', data: parsed('今', 2) });
+  await initial;
+  controller.togglePlay();
+  expect(controller.getState().playing).toBe(true);
+  expect(scheduled).toHaveLength(1);
+  controller.clear();
+  expect(cancel).toHaveBeenCalledWith(scheduled[0]);
+  scheduled[0]();
+  expect(controller.getState()).toMatchObject({ entries: [], playing: false });
+  expect(scheduled).toHaveLength(1);
+
+  const partial = controller.submit('今回');
+  pending.get('今')({ source: 'local', data: parsed('今', 2) });
+  await vi.waitFor(() => expect(controller.getState().entries.map((entry) => entry.status)).toEqual(['ready', 'loading']));
+  controller.clear();
+  pending.get('回')({ source: 'local', data: parsed('回', 2) });
+  await partial;
+  expect(controller.getState()).toMatchObject({ entries: [], playing: false });
+  expect(scheduled).toHaveLength(1);
+});

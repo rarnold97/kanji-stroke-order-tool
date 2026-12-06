@@ -94,6 +94,11 @@ export function createAppController({
 
   return {
     submit,
+    clear: () => {
+      generation += 1;
+      stopTimer();
+      dispatch({ type: "replace-entries", entries: [] });
+    },
     select: (index) => {
       pause();
       dispatch({ type: "select", index });

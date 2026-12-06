@@ -49,3 +49,13 @@ button:disabled { opacity: .62; }
 .controls { justify-content: center; }
 .controls button { min-width: 96px; }
 footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; }
+
+.translation { margin: 1.5rem 0; }
+.translation-form { display: grid; gap: .5rem; }
+.translation-form textarea { width: 100%; max-width: 100%; resize: vertical; font: inherit; }
+.translation-form button { justify-self: start; }
+.translation-result { margin-top: 1rem; }
+.japanese-result { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.5rem; line-height: 3; }
+.japanese-result button { font: inherit; line-height: 1.25; padding: .18em .3em; }
+.japanese-result rt { position: relative; top: -1em; font-size: .5em; }
+.japanese-result.hide-furigana rt { visibility: hidden; }

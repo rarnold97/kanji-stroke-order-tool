@@ -20,6 +20,10 @@ function createRealAssetFetch({ offlineFallback = false } = {}) {
     const request = typeof input === "string" ? input : input.url;
     const url = new URL(request, document.baseURI);
 
+    if (url.href === `${DEPLOYMENT_BASE}api/status`) {
+      return new Response(JSON.stringify({ model: "translategemma:4b", ready: true, ollama: "ready", readings: "ready" }));
+    }
+
     if (url.href === `${DEPLOYMENT_BASE}joyo.json`) {
       return new Response(JSON.stringify(manifest), {
         status: 200,
@@ -49,7 +53,7 @@ function createRealAssetFetch({ offlineFallback = false } = {}) {
 function submitPhrase(value) {
   const input = document.querySelector("#phrase");
   input.value = value;
-  document.querySelector("form").dispatchEvent(
+  document.querySelector(".phrase-form").dispatchEvent(
     new SubmitEvent("submit", { bubbles: true, cancelable: true }),
   );
 }
@@ -71,9 +75,9 @@ it("keeps the interface safe before controller initialization", async () => {
   })));
 
   const startup = import("./main.js?startup-race");
-  await vi.waitFor(() => expect(document.querySelector("form")).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector(".phrase-form")).not.toBeNull());
 
-  const form = document.querySelector("form");
+  const form = document.querySelector(".phrase-form");
   expect(document.querySelector("#phrase").value).toBe("今回");
   form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
   document.querySelector('[data-action="previous"]').click();
@@ -174,4 +178,71 @@ it("keeps supplementary-plane 𠮟 as one locally loaded phrase position", async
   expect(document.querySelectorAll("[data-character-index]")).toHaveLength(1);
   expect(document.querySelector("[data-character-index]").firstChild.data).toBe("𠮟");
   expect(fetchImpl).toHaveBeenCalledWith("./kanji/20b9f.svg");
+});
+
+it('clears existing visualizer for a kana-only translation', async () => {
+  mountAtDeploymentBase();
+  const assets = createRealAssetFetch();
+  vi.stubGlobal('fetch', vi.fn((input, options) => input === './api/translate'
+    ? Promise.resolve(new Response(JSON.stringify({ source: 'hello', japanese: 'かな', tokens: [{ surface: 'かな', reading: 'かな' }], warnings: [] })))
+    : assets(input, options)));
+  await import('./main.js?no-kanji');
+  expect(document.querySelectorAll('.stroke').length).toBeGreaterThan(0);
+  document.querySelector('#english').value = 'hello';
+  document.querySelector('.translation-form').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(document.querySelector('.translation-warning').textContent).toContain('No kanji'));
+  expect(document.querySelectorAll('.stroke')).toHaveLength(0);
+  expect(document.querySelectorAll('[data-character-index]')).toHaveLength(0);
+  expect(document.querySelector('.progress').textContent).toBe('');
+  expect(document.querySelector('.start-marker').hasAttribute('hidden')).toBe(true);
+});
+
+it('keeps manual submission when a late translation resolves', async () => {
+  mountAtDeploymentBase();
+  const assets = createRealAssetFetch(); let resolveTranslation;
+  vi.stubGlobal('fetch', vi.fn((input, options) => input === './api/translate'
+    ? new Promise((resolve) => { resolveTranslation = resolve; }) : assets(input, options)));
+  await import('./main.js?manual-translation-race');
+  document.querySelector('#english').value = 'hello';
+  document.querySelector('.translation-form').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  submitPhrase('回');
+  resolveTranslation(new Response(JSON.stringify({ source: 'hello', japanese: '今', tokens: [{ surface: '今', reading: 'いま' }], warnings: [] })));
+  await vi.waitFor(() => expect(document.querySelector('.progress').textContent).toContain('回 —'));
+  expect(document.querySelector('.translation-result').hidden).toBe(true);
+});
+
+it('reports startup failure when translation is submitted', async () => {
+  document.body.innerHTML = '<main id="app"></main>';
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+  await import('./main.js?translation-startup-failure');
+  document.querySelector('.validation').textContent = '';
+  document.querySelector('#english').value = 'hello';
+  document.querySelector('.translation-form').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  expect(document.querySelector('.validation').textContent).toBe('Jōyō manifest could not be loaded.');
+});
+
+it('keeps manual visualization after a translated stroke load resolves late', async () => {
+  mountAtDeploymentBase();
+  const assets = createRealAssetFetch(); let resolveStroke;
+  vi.stubGlobal('fetch', vi.fn((input, options) => {
+    if (input === './api/translate') return Promise.resolve(new Response(JSON.stringify({
+      source: 'hello', japanese: '𠮟', tokens: [{ surface: '𠮟', reading: 'しか' }], warnings: [],
+    })));
+    if (input === './kanji/20b9f.svg') return new Promise((resolve) => { resolveStroke = resolve; });
+    return assets(input, options);
+  }));
+  await import('./main.js?manual-stroke-race');
+  document.querySelector('#english').value = 'hello';
+  document.querySelector('.translation-form').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(resolveStroke).toBeTypeOf('function'));
+  expect(document.querySelector('[data-character-index]').dataset.status).toBe('loading');
+  submitPhrase('回');
+  await vi.waitFor(() => expect(document.querySelector('.progress').textContent).toContain('回 —'));
+  resolveStroke(new Response(localSvg.get('20b9f.svg'), { status: 200, headers: { 'Content-Type': 'image/svg+xml' } }));
+  await vi.waitFor(() => expect(document.querySelector('.ownership').textContent).toContain('Manual visualization is active.'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(document.querySelectorAll('[data-character-index]')).toHaveLength(1);
+  expect(document.querySelector('[data-character-index]').firstChild.data).toBe('回');
+  expect(document.querySelector('.progress').textContent).toContain('回 —');
+  expect(document.querySelector('[data-occurrence]').disabled).toBe(true);
 });
