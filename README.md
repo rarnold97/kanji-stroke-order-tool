@@ -8,10 +8,10 @@ Install [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/), star
 
 ```bash
 ollama pull translategemma:4b
-uv run app.py
+./run.sh
 ```
 
-`uv` installs the Python dependencies and the local UniDic Lite dictionary. The launcher serves the included production build, prints a local URL, and opens your browser. Use `uv run app.py --no-browser` to prevent automatic browser opening, or `uv run app.py --port 8000` to choose a port. Press Ctrl-C to stop the launcher.
+`uv` installs the Python dependencies and the local UniDic Lite dictionary. The launcher serves the included production build, prints a local URL, and opens your browser. Use `./run.sh --no-browser` to prevent automatic browser opening, or `./run.sh --port 8000` to choose a port. Press Ctrl-C to stop the launcher.
 
 The local model can produce overly formal Japanese, even for casual input. Prompt trials produced inconsistent tone and sometimes changed or omitted meaning; see the [translation tone evaluation](docs/superpowers/plans/2026-12-05-translation-tone-evaluation.md) for examples.
 
